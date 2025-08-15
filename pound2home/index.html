@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pound2Home - Find Your Perfect Companion</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'DM Sans', sans-serif;
+            line-height: 1.6;
+            color: #475569;
+            background: linear-gradient(135deg, #fdf2f8 0%, #ffffff 100%);
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+        
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+        }
+        
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+        }
+        
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #be123c;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+        
+        .nav-links a {
+            text-decoration: none;
+            color: #475569;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+        
+        .nav-links a:hover {
+            color: #be123c;
+        }
+        
+        .cta-button {
+            background: linear-gradient(135deg, #be123c, #ec4899);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 2rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: transform 0.3s;
+        }
+        
+        .cta-button:hover {
+            transform: translateY(-2px);
+        }
+        
+        /* Hero Section */
+        .hero {
+            padding: 8rem 0 4rem;
+            text-align: center;
+        }
+        
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: #be123c;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+        }
+        
+        .hero p {
+            font-size: 1.2rem;
+            color: #6b7280;
+            margin-bottom: 2rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .urgency-banner {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 1rem;
+            margin: 2rem auto;
+            max-width: 500px;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(220, 38, 38, 0.3);
+        }
+        
+        /* Map Section */
+        .map-section {
+            background: white;
+            border-radius: 2rem;
+            padding: 3rem;
+            margin: 4rem auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            max-width: 1200px;
+        }
+        
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #be123c;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        
+        .section-subtitle {
+            text-align: center;
+            color: #6b7280;
+            margin-bottom: 3rem;
+            font-size: 1.1rem;
+        }
+        
+        .map-container {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 2rem;
+            height: 500px;
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+            justify-self: center;
+        }
+        
+        #mapDiv {
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            height: 500px;
+            width: 100%;
+        }
+        
+        .pounds-list {
+            background: #f8fafc;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+        
+        .pounds-list h3 {
+            color: #be123c;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+        
+        .pound-item {
+            background: white;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .pound-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .pound-name {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.25rem;
+        }
+        
+        .pound-distance {
+            color: #ec4899;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        .pound-address {
+            color: #6b7280;
+            font-size: 0.8rem;
+        }
+        
+        /* Featured Dogs */
+        .featured-section {
+            background: white;
+            border-radius: 2rem;
+            padding: 3rem;
+            margin: 4rem auto; /* Changed from "4rem 0" to "4rem auto" to center the section */
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        }
+        
+        .dogs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        
+        .dog-card {
+            background: white;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        
+        .dog-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .dog-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        
+        .dog-info {
+            padding: 1.5rem;
+        }
+        
+        .dog-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #be123c;
+            margin-bottom: 0.5rem;
+        }
+        
+        .dog-details {
+            color: #6b7280;
+            margin-bottom: 1rem;
+        }
+        
+        .dog-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .tag {
+            background: #fdf2f8;
+            color: #be123c;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .adopt-button {
+            width: 100%;
+            background: linear-gradient(135deg, #be123c, #ec4899);
+            color: white;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .adopt-button:hover {
+            transform: translateY(-2px);
+        }
+        
+        /* Location Button */
+        .location-button {
+            background: #ec4899;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 2rem;
+            transition: all 0.3s;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .location-button:hover {
+            background: #be123c;
+        }
+        
+        .location-button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+            
+            .map-container {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            
+            #mapDiv {
+                height: 400px;
+            }
+            
+            .nav-links {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <nav class="nav container">
+            <div class="logo">Pound2Home</div>
+            <ul class="nav-links">
+                <li><a href="#map">Find Pounds</a></li>
+                <li><a href="catalog.php">Browse Dogs</a></li>
+                <li><a href="#about">About</a></li>
+            </ul>
+            <a href="catalog.php" class="cta-button">Adopt Now</a>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h1>Save a Life Today</h1>
+            <p>Every day, loving dogs wait in pounds hoping for their forever home. Find your perfect companion and give them the second chance they deserve.</p>
+            
+            <div class="urgency-banner">
+                ⏰ Time is running out for many dogs - adopt today and save a life!
+            </div>
+        </div>
+    </section>
+
+    <!-- Map Section -->
+    <section class="map-section container" id="map">
+        <h2 class="section-title">Find Nearby Pounds</h2>
+        <p class="section-subtitle">Discover participating pounds near you and the dogs waiting for homes</p>
+        
+        <button id="locationBtn" class="location-button">📍 Find Pounds Near Me</button>
+        
+        <div class="map-container">
+            <div id="mapDiv"></div>
+            <div class="pounds-list">
+                <h3>Nearby Pounds</h3>
+                <div id="poundsList">
+                    <p style="color: #6b7280; text-align: center;">Click "Find Pounds Near Me" to see nearby locations</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Featured Dogs -->
+    <section class="featured-section container">
+        <h2 class="section-title">Dogs Needing Homes Now</h2>
+        <p class="section-subtitle">These amazing dogs are waiting for their forever families</p>
+        
+        <div class="dogs-grid" id="featuredDogs">
+            <!-- Dogs will be loaded here -->
+        </div>
+        
+        <div style="text-align: center; margin-top: 3rem;">
+            <a href="catalog.php" class="cta-button" style="font-size: 1.1rem; padding: 1rem 2rem;">View All Available Dogs</a>
+        </div>
+    </section>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let map;
+        let userLocation = null;
+        
+        // Initialize map
+        function initMap() {
+            setTimeout(() => {
+                try {
+                    map = L.map('mapDiv').setView([30.2672, -97.7431], 10);
+                    
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '© OpenStreetMap contributors'
+                    }).addTo(map);
+                    
+                    // Force map to resize after initialization
+                    setTimeout(() => {
+                        map.invalidateSize();
+                    }, 100);
+                } catch (error) {
+                    console.error('Map initialization error:', error);
+                }
+            }, 100);
+        }
+        
+        // Get user location
+        document.getElementById('locationBtn').addEventListener('click', function() {
+            const btn = this;
+            btn.disabled = true;
+            btn.textContent = '📍 Finding your location...';
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        userLocation = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
+                        
+                        map.setView([userLocation.lat, userLocation.lng], 12);
+                        
+                        // Add user location marker
+                        L.marker([userLocation.lat, userLocation.lng])
+                            .addTo(map)
+                            .bindPopup('Your Location')
+                            .openPopup();
+                        
+                        loadNearbyPounds();
+                        btn.textContent = '📍 Location Found';
+                    },
+                    function(error) {
+                        console.error('Geolocation error:', error);
+                        btn.disabled = false;
+                        btn.textContent = '📍 Find Pounds Near Me';
+                        alert('Could not get your location. Please enable location services.');
+                    }
+                );
+            } else {
+                alert('Geolocation is not supported by this browser.');
+                btn.disabled = false;
+                btn.textContent = '📍 Find Pounds Near Me';
+            }
+        });
+        
+        // Load nearby pounds
+        function loadNearbyPounds() {
+            fetch(`api/pounds.php?lat=${userLocation.lat}&lng=${userLocation.lng}`)
+                .then(response => response.json())
+                .then(pounds => {
+                    displayPounds(pounds);
+                })
+                .catch(error => {
+                    console.error('Error loading pounds:', error);
+                });
+        }
+        
+        // Display pounds on map and list
+        function displayPounds(pounds) {
+            const poundsList = document.getElementById('poundsList');
+            poundsList.innerHTML = '';
+            
+            pounds.forEach(pound => {
+                // Add marker to map
+                const marker = L.marker([pound.lat, pound.lng])
+                    .addTo(map)
+                    .bindPopup(`
+                        <strong>${pound.name}</strong><br>
+                        ${pound.address}<br>
+                        <a href="catalog.php?pound_id=${pound.id}">View Dogs</a>
+                    `);
+                
+                // Add to list
+                const poundDiv = document.createElement('div');
+                poundDiv.className = 'pound-item';
+                poundDiv.innerHTML = `
+                    <div class="pound-name">${pound.name}</div>
+                    <div class="pound-distance">${pound.distance ? Math.round(pound.distance * 10) / 10 + ' miles away' : ''}</div>
+                    <div class="pound-address">${pound.address}</div>
+                `;
+                
+                poundDiv.addEventListener('click', () => {
+                    map.setView([pound.lat, pound.lng], 15);
+                    marker.openPopup();
+                });
+                
+                poundsList.appendChild(poundDiv);
+            });
+        }
+        
+        // Load featured dogs
+        function loadFeaturedDogs() {
+            fetch('api/dogs.php?limit=6')
+                .then(response => response.json())
+                .then(dogs => {
+                    const dogsGrid = document.getElementById('featuredDogs');
+                    dogsGrid.innerHTML = '';
+                    
+                    dogs.forEach(dog => {
+                        const dogCard = document.createElement('div');
+                        dogCard.className = 'dog-card';
+                        
+                        const photos = dog.photos ? dog.photos.split(',') : [];
+                        const mainPhoto = photos[0] || '/placeholder.svg?height=200&width=300';
+                        const temperamentTags = dog.temperament_tags ? dog.temperament_tags.split(',') : [];
+                        
+                        dogCard.innerHTML = `
+                            <img src="${mainPhoto}" alt="${dog.name}" class="dog-image">
+                            <div class="dog-info">
+                                <div class="dog-name">${dog.name}</div>
+                                <div class="dog-details">
+                                    ${dog.age_years} years • ${dog.sex} • ${dog.size}<br>
+                                    ${dog.breed} • ${dog.pound_name}
+                                </div>
+                                <div class="dog-tags">
+                                    ${temperamentTags.slice(0, 3).map(tag => `<span class="tag">${tag.trim()}</span>`).join('')}
+                                </div>
+                                <button class="adopt-button" onclick="window.location.href='dog.php?id=${dog.id}'">
+                                    Meet ${dog.name}
+                                </button>
+                            </div>
+                        `;
+                        
+                        dogsGrid.appendChild(dogCard);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading featured dogs:', error);
+                });
+        }
+        
+        // Initialize everything
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            loadFeaturedDogs();
+        });
+    </script>
+</body>
+</html>
